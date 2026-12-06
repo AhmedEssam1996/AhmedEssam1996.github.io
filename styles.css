@@ -270,20 +270,7 @@ section { position: relative; padding: 0 var(--pad); }
   pointer-events: auto; cursor: pointer; border: 0; background: none; border-radius: 40%;
 }
 .bot-hit:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.voice-btn {
-  position: absolute; top: 4%; right: 2%;
-  pointer-events: auto; cursor: pointer;
-  width: 32px; height: 32px; border-radius: 10px;
-  display: grid; place-items: center;
-  border: 1px solid var(--line-2); background: var(--surface-2); color: var(--ink-3);
-  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-  transition: color 0.3s, border-color 0.3s, background 0.3s;
-}
-.voice-btn:hover, .icon-btn:hover { color: var(--ink); }
-[data-voice] .spk-on { display: none; }
-[data-voice].on .spk-on { display: block; }
-[data-voice].on .spk-off { display: none; }
-.voice-btn.on { color: #05070f; background: var(--ink); border-color: transparent; }
+.icon-btn:hover { color: var(--ink); }
 
 /* photo fallback when WebGL is unavailable */
 .bot-photo {
@@ -371,7 +358,6 @@ section { position: relative; padding: 0 var(--pad); }
   .bubble { max-width: min(200px, calc(100vw - 150px)); }
   .bubble p { font-size: 13px; }
   .bot { width: 104px; }
-  .voice-btn { width: 28px; height: 28px; }
   .chat { right: 12px; left: 12px; width: auto; bottom: 150px; max-height: calc(100svh - 200px); }
   .foot { flex-direction: column; gap: 6px; }
 }
@@ -393,7 +379,6 @@ section { position: relative; padding: 0 var(--pad); }
 
 /* bubble on the other side when Rafiq is on the left half of the screen */
 .companion.flip .bubble { right: auto; left: 82%; border-radius: 18px 18px 18px 6px; transform-origin: bottom left; }
-.companion.flip .voice-btn { right: auto; left: 2%; }
 
 /* Rafiq roams in 2D: near the top of the screen the bubble hangs lower */
 .companion.drop .bubble { bottom: auto; top: 38%; }

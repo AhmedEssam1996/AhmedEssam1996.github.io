@@ -12,7 +12,7 @@
   { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
                  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
   </script>
-  <link rel="stylesheet" href="styles.css?v=25" />
+  <link rel="stylesheet" href="styles.css?v=26" />
 </head>
 <body>
   <canvas id="scene" aria-hidden="true"></canvas>
@@ -55,7 +55,6 @@
       <canvas id="robot" aria-hidden="true"></canvas>
       <span class="bot-photo" aria-hidden="true"><img data-portrait alt="" /></span>
       <button class="bot-hit" id="botHit" type="button" aria-label="كلّم رفيق، مساعد أحمد"></button>
-      <button class="voice-btn" data-voice type="button" aria-pressed="false" aria-label="صوت رفيق"><svg class="spk-off" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M17 9l4 6M21 9l-4 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><svg class="spk-on" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
     </div>
 
   </aside>
@@ -65,7 +64,6 @@
     <header class="chat-head">
       <img class="chat-avatar" data-portrait alt="Ahmed Essam" />
       <div class="chat-title"><b>رفيق</b><span>مساعد أحمد الذكي · متصل</span></div>
-      <button class="icon-btn" data-voice type="button" aria-pressed="false" aria-label="صوت رفيق"><svg class="spk-off" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M17 9l4 6M21 9l-4 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><svg class="spk-on" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
       <button class="icon-btn" id="chatClose" type="button" aria-label="اقفل الشات"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
     </header>
     <div class="chat-log" id="chatLog" aria-live="polite"></div>
@@ -78,11 +76,10 @@
 
   <!-- order matters: content + page first; scene.js (module) loads Three.js and the 3D world;
        assistant.js runs after it so Rafiq can use the same Three.js -->
-  <script src="content.js?v=25"></script>
-  <script src="main.js?v=25"></script>
-  <script src="robot.js?v=25"></script>
-  <script src="voice-clips.js?v=25"></script>
-  <script type="module" src="scene.js?v=25"></script>
-  <script type="module" src="assistant.js?v=25"></script>
+  <script src="content.js?v=26"></script>
+  <script src="main.js?v=26"></script>
+  <script src="robot.js?v=26"></script>
+  <script type="module" src="scene.js?v=26"></script>
+  <script type="module" src="assistant.js?v=26"></script>
 </body>
 </html>

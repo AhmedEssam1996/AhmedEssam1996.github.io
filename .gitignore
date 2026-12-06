@@ -1,2 +1,4 @@
 # local dev settings, not part of the site
 .claude/
+# reels and other media made from the site (not part of the website)
+media/

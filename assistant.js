@@ -1,6 +1,6 @@
 /* =========================================================================
    ASSISTANT — Rafiq's brain: movement around the page, speech bubble,
-   chat, voice and behaviour. Speaks Egyptian Arabic by default; answers in
+   chat and behaviour (text only, no voice). Writes Egyptian Arabic by default; answers in
    English when the visitor writes in English.
    Answers come from a local knowledge base built from content.js. Set
    PORTFOLIO.assistant.endpoint to route questions to your own LLM backend
@@ -20,7 +20,6 @@
 
   const companion = $("companion"), bubble = $("bubble"), bubbleText = $("bubbleText"), bubbleLabel = $("bubbleSection");
   const chat = $("chat"), log = $("chatLog"), form = $("chatForm"), input = $("chatInput"), chips = $("chips");
-  const voiceBtns = [...document.querySelectorAll("[data-voice]")];
   const isOpen = () => chat.classList.contains("open");
 
   /* ---------------- robot boot (falls back to the photo) ---------------- */
@@ -29,176 +28,13 @@
   const bot = has3D ? R : { setMood() {}, gesture() {}, lookAtPoint() {}, clearLook() {}, setTalking() {}, setHover() {}, setVelocity() {}, mood: "idle" };
   document.querySelectorAll("[data-portrait]").forEach((img) => { img.src = P.character; });
 
-  /* ---------------- voice (Egyptian Arabic first) ---------------- */
-  const synth = window.speechSynthesis;
-  let voiceOn = false, voices = [];
-  const loadVoices = () => { voices = synth ? synth.getVoices() : []; };
-  if (synth) { loadVoices(); synth.addEventListener?.("voiceschanged", loadVoices); }
-  // best voice first: neural/"Natural"/"Online" voices (e.g. Edge's Salma/Shakir for ar-EG)
-  // sound far better than the old desktop voices like Hoda
-  const QUALITY = /natural|neural|online|premium|enhanced|google/i;
-  function pickVoice(ar) {
-    const rank = (v) => (QUALITY.test(v.name) ? 4 : 0) + (ar ? (/ar[-_]EG/i.test(v.lang) ? 2 : 0) : (/en-US/i.test(v.lang) ? 1 : 0));
-    const pool = voices.filter((v) => (ar ? /^ar/i : /^en/i).test(v.lang)).sort((a, b) => rank(b) - rank(a));
-    return pool[0] || null;
-  }
-
-  // what the voice reads: tech terms spelled the way an Egyptian would say them,
-  // emails/links dropped, symbols removed — the bubble keeps the original text
-  const SAY_AR = [
-    [/\bAI\b/g, "إيه آي"], [/\bRAG\b/gi, "راج"], [/\bOCR\b/gi, "أو سي آر"], [/\bLLMs?\b/g, "إل إل إم"], [/\bCV\b/gi, "سي ڤي"], [/\bAPI\b/gi, "إيه بي آي"],
-    [/\bagents?\b/gi, "إيجنتس"], [/\bPyTorch\b/gi, "باي تورش"], [/\bLangChain\b/gi, "لانج تشين"], [/\bLlamaIndex\b/gi, "لاما إندكس"], [/\bLlama\b/gi, "لاما"],
-    [/\bFastAPI\b/gi, "فاست إيه بي آي"], [/\bDocker\b/gi, "دوكر"], [/\bSpark\b/gi, "سبارك"], [/\bHadoop\b/gi, "هادوب"], [/\bAirflow\b/gi, "إير فلو"],
-    [/\bPython\b/gi, "بايثون"], [/\bSQL\b/g, "إس كيو إل"], [/\bPower BI\b/gi, "باور بي آي"], [/\bTransformers\b/gi, "ترانسفورمرز"], [/\bWhisper\b/gi, "ويسبر"],
-    [/\bGroq\b/gi, "جروك"], [/\bOllama\b/gi, "أولاما"], [/\bGemma\b/gi, "جيما"], [/\bQwen2?-?VL\b/gi, "كوين في إل"], [/\bLoRA\b/gi, "لورا"], [/\bFAISS\b/gi, "فايس"],
-    [/\bChroma(DB)?\b/gi, "كروما"], [/\bpgvector\b/gi, "بي جي ڤيكتور"], [/\bRedis\b/gi, "ريديس"], [/\bAzure\b/gi, "أزور"], [/\bAWS\b/g, "إيه دبليو إس"],
-    [/\bLinkedIn\b/gi, "لينكد إن"], [/\bGitHub\b/gi, "جيت هاب"], [/\bOutlook\b/gi, "آوتلوك"], [/\bTeams\b/g, "تيمز"], [/\bpipeline\b/gi, "بايبلاين"],
-    [/\bfine-tune\b/gi, "فاين تيون"], [/\bmock\b/gi, "تجريبي"], [/\bJunior AI Developer\b/gi, "جونيور إيه آي ديڤيلوبر"], [/\bAI Engineer\b/gi, "إيه آي إنجنير"],
-    [/\bMyWork AI\b/gi, "ماي وورك إيه آي"], [/\bView CV\b/gi, "ڤيو سي ڤي"], [/\bKSA\b/g, "السعودية"],
-    [/\bZone Trading Company\b/gi, "شركة زون للتجارة"], [/\bOrange Digital Center\b/gi, "أورانج ديجيتال سنتر"], [/\bInstant\b/g, "إنستانت"],
-    [/\bBig Data Engineer\b/gi, "بيج داتا إنجنير"], [/\bData Scientist\b/gi, "داتا ساينتست"], [/\bHTI\b/g, "إتش تي آي"],
-    [/\bMultimodal\b/gi, "ملتي مودال"], [/\bResume\b/gi, "ريزيوم"], [/\bAnalyst\b/gi, "أناليست"], [/\bDocument\b/gi, "دوكيومنت"], [/\bAssistant\b/gi, "أسيستنت"],
-    [/\bOffline\b/gi, "أوفلاين"], [/\bArabic\b/gi, "أرابيك"], [/\bVoice\b/gi, "ڤويس"], [/\bChatbot\b/gi, "شات بوت"], [/\bEBS\b/g, "إي بي إس"], [/\bHR\b/g, "إتش آر"],
-    [/\bPredictive\b/gi, "بريديكتيڤ"], [/\bModels\b/gi, "موديلز"], [/\bPaddleOCR\b/gi, "بادل أو سي آر"], [/\bGradio\b/gi, "جراديو"], [/\bKaggle\b/gi, "كاجل"],
-    [/\bColab\b/gi, "كولاب"], [/\bNext\.js\b/gi, "نكست جي إس"], [/\bMicrosoft Graph\b/gi, "مايكروسوفت جراف"], [/\bFlask\b/gi, "فلاسك"], [/\bExpress\b/gi, "إكسبريس"],
-    [/\bKNN\b/g, "كيه إن إن"], [/\bGoodDay\b/gi, "جود داي"], [/\bForensic Extraction\b/gi, "فورنسك إكستراكشن"], [/\bscikit-learn\b/gi, "سايكت ليرن"],
-    [/\bAhmed Essam Mohamed\b/gi, "أحمد عصام محمد"], [/\bEgypt\b/gi, "مصر"], [/\bJunior\b/gi, "جونيور"], [/\bDeveloper\b/gi, "ديڤيلوبر"],
-    [/\bPDF\b/gi, "بي دي إف"], [/\bWord\b/g, "وورد"], [/\bExcel\b/gi, "إكسل"], [/\bMyWork\b/gi, "ماي وورك"],
-    [/\bPEFT\b/g, "بي إي إف تي"], [/\bPostgreSQL\b/gi, "بوستجريس"], [/\bNLP\b/g, "إن إل بي"], [/\bNode\.js\b/gi, "نود جي إس"], [/\bPandas\b/gi, "باندس"],
-    [/\bSQL Server\b/gi, "إس كيو إل سيرفر"], [/\bCompose\b/gi, "كومبوز"], [/\brequest\b/gi, "ريكوست"], [/\bRTL UI\b/gi, "واجهة من اليمين للشمال"],
-    [/\bModels & LLMs\b/gi, "الموديلات"], [/\bRAG & Agents\b/gi, "راج والإيجنتس"], [/\bBackend & Infra\b/gi, "الباك إند والسيرفرات"], [/\bData:/g, "البيانات:"],
-    [/\b(\d+(?:\.\d+)?)B\b/g, "$1 بي"],
-  ].sort((a, b) => b[0].source.length - a[0].source.length);   // longer names first ("Junior AI Developer" before "AI")
-  function spoken(text, ar) {
-    let s = text.replace(/\S+@\S+\.\S+/g, ar ? "الإيميل اللي في الشات" : "the email shown in the chat").replace(/https?:\/\/\S+/g, "");
-    if (ar) {
-      s = s.replace(/الـ(?=[A-Za-z])/g, "ال ");
-      s = s.replace(/والنتيجة: (\S+) \([^)]*\)\.?/g, "والنتيجة: $1.");   // metric labels are English: say the number only
-      for (const [re, to] of SAY_AR) s = s.replace(re, to);
-      s = s.replace(/\s*&\s*/g, " و").replace(/\s*\/\s*/g, " و").replace(/~\s*/g, "حوالي ");
-      // an Arabic voice can't read long English phrases (e.g. metric labels): skip them in speech
-      s = s.replace(/\(?\s*[A-Za-z][\w.%~-]*(?:\s+[A-Za-z][\w.%~-]*){2,}\s*\)?\.?/g, "");
-    }
-    return s.replace(/[—·…|]/g, "، ").replace(/[_*#()]/g, " ").replace(/\s+/g, " ").trim();
-  }
-  function setVoice(on) {
-    voiceOn = on && (!!synth || HAS_CLIPS);
-    voiceBtns.forEach((b) => { b.setAttribute("aria-pressed", String(voiceOn)); b.classList.toggle("on", voiceOn); b.title = voiceOn ? "الصوت شغال" : "الصوت مقفول"; });
-    if (!voiceOn) stopVoice();
-    if (voiceOn) { ensureAudio(); speak(VOICE_ON); }
-  }
-  voiceBtns.forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); setVoice(!voiceOn); }));
-  if (!synth && !HAS_CLIPS) voiceBtns.forEach((b) => (b.hidden = true));
-
-  // speak(text, {priority}) — priority lines (chat answers, greetings) interrupt;
-  // ambient lines (section remarks) are skipped while Rafiq is still talking,
-  // so the voice never stutters from constant cancel/restart.
-  //
-  // Arabic lines play pre-recorded natural Egyptian clips (assets/voice/<hash>.mp3,
-  // made by tools/make_voice.py, listed in voice-clips.js). A line without a clip
-  // uses the browser voice only if it is a natural one — never the robotic desktop
-  // voice, so Rafiq's voice doesn't suddenly change.
-  const VOICE_ON = "تمام، الصوت اشتغل.";
-  const CLIPS = window.VOICE_CLIPS || {};
-  const HAS_CLIPS = Object.keys(CLIPS).length > 0;
-  const CLIP_DIR = "assets/voice/";
-  function clipHash(s) {                         // FNV-1a, same as tools/make_voice.py expects
-    let h = 0x811c9dc5;
-    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
-    return (h >>> 0).toString(16).padStart(8, "0");
-  }
-  let audioEl = null, audioCtx = null, analyser = null, levelBuf = null;
-  function ensureAudio() {                       // must first run inside a click (autoplay rules)
-    if (audioEl) { audioCtx && audioCtx.resume(); return; }
-    audioEl = new Audio(); audioEl.preload = "auto";
-    audioEl.addEventListener("play", () => { speaking = true; });
-    ["ended", "pause", "error"].forEach((ev) => audioEl.addEventListener(ev, () => { speaking = false; }));
-    audioEl.addEventListener("ended", () => {    // long lines are several short clips: play the next one
-      if (clipQueue.length) { audioEl.src = clipQueue.shift(); audioEl.play().catch(() => { clipQueue = []; }); }
-    });
-    try {                                        // analyser = real loudness for the mouth
-      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      const src = audioCtx.createMediaElementSource(audioEl);
-      analyser = audioCtx.createAnalyser(); analyser.fftSize = 512; levelBuf = new Uint8Array(analyser.fftSize);
-      src.connect(analyser); analyser.connect(audioCtx.destination);
-    } catch { analyser = null; }
-  }
-  function clipLevel() {
-    if (!analyser || !audioEl || audioEl.paused) return 0;
-    analyser.getByteTimeDomainData(levelBuf);
-    let sum = 0; for (const v of levelBuf) { const d = (v - 128) / 128; sum += d * d; }
-    return Math.min(1, Math.sqrt(sum / levelBuf.length) * 5);
-  }
-  function stopVoice() { clipQueue = []; if (synth) synth.cancel(); if (audioEl && !audioEl.paused) audioEl.pause(); speaking = false; }
-  // long lines are recorded as short sentence pieces (the TTS service drops long requests)
-  let clipQueue = [];
-  const PIECE_MAX = 110;
-  function clipPieces(s) {
-    if (s.length <= PIECE_MAX) return [s];
-    const out = [];
-    for (const sentence of s.split(/(?<=[.!؟?])\s+/)) {
-      if (sentence.length <= PIECE_MAX) { out.push(sentence); continue; }
-      let cur = "";
-      for (const part of sentence.split(/(?<=[،:])\s+/)) {
-        if (cur && (cur + " " + part).length > PIECE_MAX) { out.push(cur); cur = part; } else cur = cur ? cur + " " + part : part;
-      }
-      if (cur) out.push(cur);
-    }
-    return out.map((p) => p.trim()).filter(Boolean);
-  }
-
-  let speaking = false, speakToken = 0;
-  function speak(text, { priority = true } = {}) {
-    if (!voiceOn || !text) return;
-    if (!priority && (speaking || (synth && synth.pending))) return;
-    const ar = isArabic(text);
-    if (ar) {
-      const s = spoken(text, true), h = clipHash(s);
-      // a whole-line clip, or the line's short pieces if each one was recorded
-      const files = CLIPS[h] ? [h] : clipPieces(s).map(clipHash);
-      if (files.length && files.every((f) => CLIPS[f])) {
-        ++speakToken; stopVoice(); ensureAudio();
-        clipQueue = files.slice(1).map((f) => CLIP_DIR + f + ".mp3");
-        audioEl.src = CLIP_DIR + files[0] + ".mp3";
-        audioEl.play().catch(() => { speaking = false; clipQueue = []; });
-        return;
-      }
-    }
-    if (!synth) return;
-    const v = pickVoice(ar);
-    if (ar && (!v || (HAS_CLIPS && !QUALITY.test(v.name)))) return;   // no natural voice for this line: text only
-    const token = ++speakToken;
-    stopVoice();
-    // short sentence chunks: long utterances get cut off in Chromium
-    const parts = spoken(text, ar).split(/(?<=[.!؟?،:])\s+/).reduce((acc, p) => {
-      if (acc.length && (acc[acc.length - 1] + " " + p).length < 140) acc[acc.length - 1] += " " + p; else acc.push(p);
-      return acc;
-    }, []).filter(Boolean);
-    // tiny delay after cancel() avoids Chromium dropping the next utterance
-    setTimeout(() => {
-      parts.forEach((part, i) => {
-        const u = new SpeechSynthesisUtterance(part);
-        if (v) u.voice = v;
-        u.lang = v ? v.lang : "en-US";
-        u.rate = ar ? 0.95 : 1.0; u.pitch = 1.0;
-        u.onstart = () => { if (token === speakToken) speaking = true; };
-        u.onend = u.onerror = () => { if (token === speakToken && i === parts.length - 1) speaking = false; };
-        u.onboundary = () => { mouthKick = 1; };
-        synth.speak(u);
-      });
-    }, 60);
-  }
-
-  // mouth animation: driven by typing / speech activity
-  let typing = false, mouthKick = 0;
+  // mouth animation: Rafiq "talks" (face equaliser) while his words are being typed out
+  let typing = false;
   (function mouthLoop() {
     requestAnimationFrame(mouthLoop);
-    const active = typing || speaking;
-    mouthKick *= 0.86;
-    const clipPlaying = audioEl && !audioEl.paused && analyser;
-    const jitter = active && !clipPlaying ? 0.35 + 0.45 * Math.abs(Math.sin(performance.now() / 70)) * Math.random() : 0;
-    bot.setTalking(clipPlaying ? clipLevel() : Math.max(jitter, mouthKick * 0.9));
-    companion.classList.toggle("talking", active);
+    const jitter = typing ? 0.35 + 0.45 * Math.abs(Math.sin(performance.now() / 70)) * Math.random() : 0;
+    bot.setTalking(jitter);
+    companion.classList.toggle("talking", typing);
   })();
 
   /* ---------------- speech bubble ---------------- */
@@ -208,8 +44,7 @@
     seen[key] = (seen[key] ?? -1) + 1; return list[seen[key] % list.length];
   };
   let typeTimer = 0, swapTimer = 0, restTimer = 0, current = "";
-  // voice: "ambient" (spoken only if Rafiq is quiet), "priority" (interrupts), or false (text only)
-  function say(text, tag, { voice = "ambient" } = {}) {
+  function say(text, tag) {
     if (!text || text === current) return;
     current = text;
     clearTimeout(swapTimer); clearInterval(typeTimer); clearTimeout(restTimer);
@@ -219,7 +54,6 @@
       bubbleLabel.textContent = tag || A.nameAr;
       bubble.classList.remove("swap");
       bubble.dir = isArabic(text) ? "rtl" : "ltr";
-      if (voice && !isOpen()) speak(text, { priority: voice === "priority" });
       if (reduceMotion) { bubbleText.textContent = text; return; }
       let i = 0; typing = true;
       typeTimer = setInterval(() => {
@@ -337,14 +171,14 @@
     bot.lookAtPoint(r.left + r.width * 0.3, r.top + r.height / 2);
     if (isOpen()) return;
     anchorTo(e.detail.el, "top", { fx: 0.9 }, () => hoverProject === i && bot.gesture("point"));
-    say(p.noteAr || p.note, p.title, { voice: false });   // hovering is quick; no voice spam
+    say(p.noteAr || p.note, p.title);
   });
   addEventListener("site:project-leave", (e) => { if (hoverProject === e.detail.index) hoverProject = -1; bot.clearLook(); bot.setMood(sectionMood()); });
   addEventListener("site:hint", (e) => {
     clearTimeout(sectionTimer); bot.setMood("happy");
-    if (!isOpen()) { anchorTo(e.detail.el, "top", { fx: 0.5 }, () => bot.gesture("bounce")); say(pick(e.detail.key), label(e.detail.key), { voice: false }); }
+    if (!isOpen()) { anchorTo(e.detail.el, "top", { fx: 0.5 }, () => bot.gesture("bounce")); say(pick(e.detail.key), label(e.detail.key)); }
   });
-  addEventListener("site:copied", () => { bot.setMood("happy"); bot.gesture("bounce"); say(M.copied, label("copied"), { voice: "priority" }); });
+  addEventListener("site:copied", () => { bot.setMood("happy"); bot.gesture("bounce"); say(M.copied, label("copied")); });
 
   // double-click / double-tap anywhere: Rafiq comes to you
   addEventListener("dblclick", (e) => {
@@ -352,7 +186,7 @@
     const { w, h } = size();
     bot.setMood("happy"); clearTimeout(sectionTimer);
     goTo(e.clientX - w / 2, e.clientY - h * 0.85, () => bot.gesture("wave"));
-    say(pick("come"), label("come"), { voice: "priority" });
+    say(pick("come"), label("come"));
   });
 
   // hovering Rafiq makes it smile
@@ -375,7 +209,7 @@
       if (isOpen()) return;
       clearTimeout(strollTimer);
       const hm = home(); goTo(hm.x, hm.y);
-      dozing = true; bot.setMood("sleepy"); say(pick("idle"), label("idle"), { voice: false });
+      dozing = true; bot.setMood("sleepy"); say(pick("idle"), label("idle"));
     }, 40000);
   };
   ["scroll", "pointermove", "keydown", "touchstart"].forEach((ev) => addEventListener(ev, wake, { passive: true }));
@@ -533,25 +367,6 @@
     return { fallback: true, text: ar ? FALLBACK.ar : FALLBACK.en };
   }
 
-  // Every fixed Arabic line Rafiq can say — used to pre-record natural voice clips
-  // (tools/make_voice.py). Returns {hash: spokenText}.
-  function voiceLines() {
-    const raw = [VOICE_ON, A.greeting, EMPTY.ar, FALLBACK.ar,
-      ...Object.values(M).flat(),
-      ...P.projects.flatMap((p, i) => [projectAnswer(p, i, true).text, p.noteAr]),
-      ...INTENTS.map((it) => it.a(true)),
-      ...techs.map((t) => techAnswer(t, true).text),
-      ...TOPICS.map((t) => topicAnswer(t, true)).filter(Boolean).map((r) => r.text)];
-    const out = {};
-    for (const line of raw) {
-      if (!line || !isArabic(line)) continue;
-      const s = spoken(line, true), h = clipHash(s);
-      if (CLIPS[h] || s.length <= PIECE_MAX) { out[h] = s; continue; }   // already recorded whole, or short
-      for (const p of clipPieces(s)) out[clipHash(p)] = p;                // long and missing: record in pieces
-    }
-    return out;
-  }
-
   async function remoteAnswer(question) {
     if (!A.endpoint) return null;
     try {
@@ -597,7 +412,6 @@
     await new Promise((r) => setTimeout(r, Math.max(0, 550 - (performance.now() - started))));
     dots.remove();
     addMsg(res.text, "bot", res);
-    speak(res.text);
     typing = true; setTimeout(() => (typing = false), Math.min(4500, res.text.length * 30));
     bot.setMood(res.fallback ? "curious" : "happy"); bot.gesture(res.fallback ? "nod" : "bounce");
     setTimeout(() => bot.setMood("listen"), 1800);
@@ -620,7 +434,7 @@
     chat.setAttribute("aria-hidden", "false");
     bot.setMood("listen");
     const hm = home(); goTo(hm.x, hm.y, () => bot.gesture("bounce"));   // walks/flies to its spot under the chat
-    if (!greeted) { greeted = true; addMsg(A.greeting, "bot"); speak(A.greeting); renderChips(); }
+    if (!greeted) { greeted = true; addMsg(A.greeting, "bot"); renderChips(); }
     setTimeout(() => input.focus({ preventScroll: true }), 250);
   }
   function closeChat() {
@@ -628,7 +442,6 @@
     chat.setAttribute("aria-hidden", "true");
     bot.setMood(sectionMood());
     const b = SECTION_BEHAVIOUR[section]; b && b.go && b.go();
-    stopVoice();
   }
   hit.addEventListener("click", () => (isOpen() ? closeChat() : openChat()));
   $("askBtn").addEventListener("click", openChat);
@@ -649,5 +462,5 @@
     say(pick("hero"), label("hello"));
   }, reduceMotion ? 300 : 1200);
 
-  window.Assistant = { ask, answer, openChat, closeChat, say, goTo, anchorTo, voiceLines };
+  window.Assistant = { ask, answer, openChat, closeChat, say, goTo, anchorTo };
 })();
